@@ -1,4 +1,18 @@
 Rails.application.routes.draw do
+  use_doorkeeper
+
+  # Discovery documents. Public by definition: clients read them before they
+  # hold any credentials.
+  get "/.well-known/oauth-protected-resource",
+    to: "oauth/metadata#protected_resource"
+  get "/.well-known/oauth-authorization-server",
+    to: "oauth/metadata#authorization_server"
+
+  post "/oauth/register", to: "oauth/registrations#create"
+
+  # The MCP endpoint. Stateless, so every call carries its own identity and
+  # only POST is meaningful.
+  post "/mcp", to: "mcp/server#create"
   root "home#index"
 
   # OmniAuth request phase is POST-only (see config/initializers/omniauth.rb).

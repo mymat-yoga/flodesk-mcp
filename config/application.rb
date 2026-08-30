@@ -19,6 +19,9 @@ require "action_cable/engine"
 Bundler.require(*Rails.groups)
 
 module FlodeskMcp
+  MCP_VERSION = "0.1.0".freeze
+  FLODESK_APP_NAME = "Flodesk MCP (flodesk-mcp)".freeze
+
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
@@ -27,6 +30,12 @@ module FlodeskMcp
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
+
+    # The MCP transport rejects any Host header outside this list, as DNS
+    # rebinding protection. Loopback is allowed by the SDK already, so this is
+    # only needed for hosted deployments. It must be an explicit allowlist:
+    # deriving it from the request would let an attacker choose it.
+    config.x.mcp_allowed_hosts = ENV.fetch("MCP_ALLOWED_HOSTS", "").split(",").map(&:strip).compact_blank
 
     # Configuration for the application, engines, and railties goes here.
     #

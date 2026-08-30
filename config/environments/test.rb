@@ -50,4 +50,7 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # ActionDispatch::IntegrationTest issues requests as www.example.com.
+  config.x.mcp_allowed_hosts = [ "www.example.com" ]
 end

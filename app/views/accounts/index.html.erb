@@ -1,3 +1,33 @@
 <h1>Connected Flodesk accounts</h1>
-<p>Signed in as <%= current_user.email %>.</p>
-<%= button_to "Sign out", session_path, method: :delete %>
+<p>Signed in as <%= current_user.email %>. <%= button_to "Sign out", session_path, method: :delete %></p>
+
+<% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
+<% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
+
+<% if @accounts.any? %>
+  <ul>
+    <% @accounts.each do |account| %>
+      <li>
+        <strong><%= account.nickname %></strong>
+        <%# Only ever the last four. The key itself never reaches a view. %>
+        <code>&bull;&bull;&bull;&bull;<%= account.api_key_last4 %></code>
+        <% if account.is_default? %><em>default</em><% end %>
+        <% if account.revoked? %><em>needs reconnecting</em><% end %>
+
+        <% unless account.is_default? %>
+          <%= button_to "Make default", make_default_account_path(account), method: :patch %>
+        <% end %>
+        <%= button_to "Disconnect", account_path(account), method: :delete %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p>No accounts connected yet.</p>
+<% end %>
+
+<h2>Connect an account</h2>
+<%= form_with model: @account, url: accounts_path do |f| %>
+  <p><%= f.label :nickname %> <%= f.text_field :nickname %></p>
+  <p><%= f.label :api_key, "Flodesk API key" %> <%= f.password_field :api_key %></p>
+  <p><%= f.submit "Connect" %></p>
+<% end %>

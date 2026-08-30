@@ -7,7 +7,9 @@ Rails.application.routes.draw do
   get    "/auth/failure", to: "sessions#failure"
   delete "/session",      to: "sessions#destroy"
 
-  resources :accounts, only: %i[index]
+  resources :accounts, only: %i[index create destroy] do
+    member { patch :make_default }
+  end
 
   get "up" => "rails/health#show", as: :rails_health_check
 end

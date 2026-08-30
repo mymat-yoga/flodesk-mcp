@@ -65,7 +65,9 @@ end
 gem "mcp", "~> 1.4"
 
 # Flodesk API client. Not published to RubyGems, so sourced from git.
-gem "flodesk-rb", github: "mymat-yoga/flodesk-rb"
+# The gem is named flodesk-rb but its entry file is flodesk.rb, so the
+# require name must be given explicitly or Bundler never loads it.
+gem "flodesk-rb", github: "mymat-yoga/flodesk-rb", require: "flodesk"
 
 # OAuth 2.1 authorization server. Provides PKCE and RFC 8707 resource
 # indicators natively, which the MCP authorization spec requires.

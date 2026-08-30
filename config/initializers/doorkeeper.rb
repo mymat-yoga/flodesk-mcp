@@ -32,6 +32,10 @@ Doorkeeper.configure do
   # the grant and then onto the token, where /mcp asserts it names this server.
   custom_access_token_attributes [ :resource ]
 
+  # MCP clients have no need to introspect tokens, and the endpoint would
+  # otherwise answer questions about token validity to any caller with one.
+  allow_token_introspection false
+
   access_token_expires_in 1.hour
   authorization_code_expires_in 10.minutes
 

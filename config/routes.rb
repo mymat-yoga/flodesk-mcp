@@ -1,5 +1,10 @@
 Rails.application.routes.draw do
-  use_doorkeeper
+  # Applications are created only through RFC 7591 dynamic registration, so
+  # the built-in admin UI is attack surface with no legitimate user. Removing
+  # the routes is stronger than relying on Doorkeeper's default authenticator.
+  use_doorkeeper do
+    skip_controllers :applications, :authorized_applications
+  end
 
   # Discovery documents. Public by definition: clients read them before they
   # hold any credentials.

@@ -1,7 +1,7 @@
 # Flodesk MCP Server — Design
 
 **Date:** 2026-08-30
-**Status:** Approved, not yet implemented
+**Status:** Implemented. See "Corrections found during implementation" below.
 
 A multi-tenant MCP server exposing the Flodesk API, built as a Rails 8 app that
 stores per-user Flodesk credentials and authenticates MCP clients over OAuth 2.1.
@@ -138,16 +138,20 @@ deterministic encryption permits.
 `api_key_last4` exists so the UI, logs and error messages can identify a key
 without the value ever appearing in a log line, exception or API response.
 
-Doorkeeper needs no schema changes for resource indicators — 5.9 supports
-RFC 8707 natively.
+**Correction:** Doorkeeper 5.9.6 does *not* support RFC 8707. The `resource`
+parameter is carried from `/oauth/authorize` onto the grant and then the token
+via Doorkeeper's `custom_access_token_attributes` hook, with matching `resource`
+columns on `oauth_access_grants` and `oauth_access_tokens`. The column is named
+for the RFC parameter because Doorkeeper slices custom attributes by param name.
 
 ## OAuth and spec compliance
 
 Per the current MCP authorization spec, an MCP server is an OAuth 2.1
 **Resource Server**. The Authorization Server may be co-hosted, and here it is.
 
-**Doorkeeper provides:** `/oauth/authorize`, `/oauth/token`, PKCE, refresh
-tokens, consent screen, scope enforcement, RFC 8707 audience binding.
+**Doorkeeper provides:** `/oauth/authorize`, `/oauth/token`, PKCE (via the
+`doorkeeper:pkce` generator), refresh tokens, consent screen, scope enforcement.
+It does *not* provide RFC 8707 audience binding; see the correction above.
 
 **We implement three things it does not:**
 
@@ -367,3 +371,50 @@ and cannot be blocked by SDK surprises.
 - Confirm the exact `annotations` DSL against `mcp` 1.4.0 at build time.
 - Decide whether to add Client ID Metadata Document support alongside DCR.
 - Rate limiting on `/mcp` per token.
+
+## Corrections found during implementation
+
+Recorded because each changed the design or would have caused a production
+failure.
+
+1. **Doorkeeper has no RFC 8707 support.** An early note claimed 5.9 supported
+   resource indicators natively. It does not. The audience is carried through
+   `custom_access_token_attributes` and asserted on every `/mcp` request.
+
+2. **`flodesk-rb` is not auto-required.** The gem is named `flodesk-rb` but its
+   entry file is `flodesk.rb`, so Bundler never loaded it and `Flodesk` was
+   undefined at runtime. The Gemfile now says `require: "flodesk"`.
+
+3. **The MCP transport blocks non-loopback hosts.** `StreamableHTTPTransport`
+   validates the `Host` header against a loopback-only default as DNS rebinding
+   protection, so a hosted deployment 403s every request until `allowed_hosts:`
+   is configured. Set via `MCP_ALLOWED_HOSTS`. It must be an explicit allowlist:
+   deriving it from the request would let an attacker choose it.
+
+4. **SDK annotation defaults are pessimistic.** `MCP::Tool::Annotations` defaults
+   to `destructive_hint: true` and `read_only_hint: false`, so a read tool that
+   omits annotations is advertised to clients as destructive. A spec asserts
+   every read tool declares itself.
+
+5. **`Flodesk::Workflow` has no `status`.** It exposes only `:id`, `:name` and
+   `:raw`, so the first draft of `list_workflows` would have raised.
+
+6. **Both 401 and 403 map to `AuthenticationError`.** Under the immediate-revoke
+   policy, a permissions or plan problem on a valid key revokes the account.
+   Accepted: both need user action.
+
+7. **Concurrent first sign-in.** Two simultaneous sign-ins both insert and the
+   loser hits the unique index. `User.from_google_auth` retries once.
+
+8. **The test environment defaults to `:null_store`.** Confirmation tokens live
+   in the cache, so tests use `:memory_store`. In production the store must be
+   shared across workers — Solid Cache is, an in-process store would not be.
+
+## Deviations from the original design
+
+- `use_polymorphic_resource_owner` was dropped as unnecessary; the resource
+  owner is always a `User`.
+- A fuzzy account match is never acted on even with a confirmation token; it
+  asks for the exact nickname instead. Simpler, and strictly safer.
+- Client ID Metadata Documents are still not implemented. DCR is in place and
+  client resolution is isolated so CIMD can be added as a second branch.

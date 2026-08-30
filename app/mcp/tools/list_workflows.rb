@@ -10,7 +10,7 @@ module Tools
         workflows = client.workflows.list.items
         return text("#{label(resolved)} has no workflows.") if workflows.empty?
 
-        text(workflows.map { |w| "#{w.id}: #{w.name} (#{w.status})" }.join("\n"))
+        text(workflows.map { |w| "#{w.id}: #{w.name}" }.join("\n"))
       end
     end
   end

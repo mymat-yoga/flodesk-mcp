@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
+  has_many :flodesk_accounts, dependent: :destroy
 
   # google_uid is the stable identity. Google emails are mutable, so matching on
   # email would orphan a returning user from their connected Flodesk accounts.

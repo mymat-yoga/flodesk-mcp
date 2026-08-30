@@ -96,5 +96,12 @@ RSpec.describe "OAuth discovery" do
 
       expect(response).to have_http_status(:bad_request)
     end
+    # Registration is unauthenticated by design (RFC 7591), so without a limit
+    # anyone can fill the applications table indefinitely.
+    it "rate limits repeated registrations from one caller" do
+      11.times { post("/oauth/register", params: params, as: :json) }
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
   end
 end

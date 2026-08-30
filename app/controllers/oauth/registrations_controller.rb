@@ -5,6 +5,10 @@ module Oauth
   # Metadata Documents, but it is what deployed clients use today. Client
   # resolution is kept in one place so CIMD can be added as a second branch.
   class RegistrationsController < ActionController::API
+    # Registration is unauthenticated by design, so without a limit anyone can
+    # fill the applications table indefinitely.
+    rate_limit to: 10, within: 5.minutes, with: -> { head(:too_many_requests) }
+
     def create
       redirect_uris = Array(params[:redirect_uris]).compact_blank
       return render_error("invalid_redirect_uri", "redirect_uris is required") if redirect_uris.empty?

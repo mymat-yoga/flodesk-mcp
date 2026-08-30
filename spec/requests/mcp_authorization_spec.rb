@@ -87,4 +87,23 @@ RSpec.describe "MCP authorization" do
       expect(response.headers["WWW-Authenticate"]).to include('scope="flodesk:write"')
     end
   end
+  # Scope is enforced by reading the method and tool name off a single JSON-RPC
+  # request. A batched body would sidestep that, so the transport must keep
+  # refusing batches. This guards the assumption, not the SDK.
+  describe "batched requests" do
+    it "refuses a batched body rather than skipping the scope check" do
+      user.flodesk_accounts.create!(nickname: "Main", api_key: "fd_live_abcd1234")
+      batch = [
+        { jsonrpc: "2.0", id: 1, method: "tools/call",
+          params: { name: "upsert_subscriber", arguments: { email: "sneaky@example.com" } } }
+      ].to_json
+
+      post("/mcp", params: batch, headers: McpHelpers::MCP_HEADERS.merge(
+        "HTTP_AUTHORIZATION" => "Bearer #{access_token_for(user).token}",
+      ))
+
+      expect(response).to have_http_status(:bad_request)
+      expect(WebMock).not_to have_requested(:post, %r{/subscribers})
+    end
+  end
 end
